@@ -4,6 +4,7 @@ import { useLocalStorage } from "../hooks/useLocalStorage"
 import Select, { type dataFormat } from "../components/Select"
 import { userContext } from "../providers/UserProvider"
 import { updateElo, winProbability } from "../Util/elo"
+import Modal from "../components/Modal"
 
 
 export default function Game() {
@@ -22,6 +23,7 @@ export default function Game() {
     const [bestOf, setBestOf] = useState<dataFormat|null>(null)
     const [hasUpdated, setHasUpdated] = useLocalStorage("hasUpdated",false)
     const [eloChange, setEloChange] = useLocalStorage("eloData", {winner: 0, loser: 0})
+    const [openModal, setOpenModal] = useLocalStorage("modalOpen", false)
 
     const winChanes = (() => {
         if(!p1 || !p2) return null
@@ -58,6 +60,10 @@ export default function Game() {
             setEloChange({winner: newElo.winnerDelta, loser: newElo.loserDelta})
             setHasUpdated(true)
         }
+        if(gameState.state == "gameEnd"){
+            setOpenModal(true)
+        }
+
     }, [gameState.state])
 
     return (
@@ -146,7 +152,7 @@ export default function Game() {
                 </div>
             : null}
             {/*Play*/}
-            {gameState.state == "normalPlay" || gameState.state == "duecePlay" 
+            {gameState.state == "normalPlay" || gameState.state == "duecePlay" || gameState.state == "gameEnd"
             || gameState.state == "deucePlayP1Advantage" || gameState.state == "deucePlayP2Advantage" ? 
              <div className="bg-panel1 w-[90%] outline-1 outline-border
                     rounded-xl text-title p-5 flex flex-col gap-4 max-w-[600px]">
@@ -338,6 +344,46 @@ export default function Game() {
                     </button>
                 </div>
                 : null}
+            {/*Game win Modal*/}
+
+            <Modal open={openModal} onClose={() => {
+                setOpenModal(false)
+                setGameState(send({
+                            name: "finish",
+                        }, gameState))
+            }}>
+                <div className="bg-panel1 w-[90%] outline-1 outline-border
+                    rounded-xl text-title p-5 flex flex-col items-center gap-4 max-w-[600px]"
+                        onClick={e => e.stopPropagation()}>
+                    <h1 className="font-medium">Round Over, Switch Sides</h1>
+                    <div className="flex w-full gap-5">
+                        <div className="flex bg-panel2 p-2 w-full rounded-2xl outline-1 outline-border2 flex-col justify-center items-center">
+                            <p className="text-subtext2 text-sm">Serve</p>
+                            <p className="text-lg font-medium">
+                                {gameState.context.isP1Serve ? 
+                                `${gameState.context.p1?.name}` : 
+                                `${gameState.context.p2?.name}`
+                            }
+                            </p>
+                        </div>
+                        <div className="flex bg-panel2 p-2 w-full rounded-2xl outline-1 outline-border2 flex-col justify-center items-center
+                            py-5">
+                            <p className="text-subtext2 text-sm">Match Score</p>
+                            <p className="text-lg font-medium">{gameState.context.p1MatchScore}:{gameState.context.p2MatchScore}</p>
+                        </div>
+                    </div>
+                      <button className="bg-highlight rounded-xl text-btn-text p-1
+                        text-sm font-medium hover:cursor-pointer w-full h-15"
+                        onClick={() => {
+                            setGameState(send({
+                                name: "finish",
+                            }, gameState))
+                            setOpenModal(false)
+                        }}>
+                        Next Round
+                    </button>
+                </div>
+            </Modal>
         </div>
     )
 }

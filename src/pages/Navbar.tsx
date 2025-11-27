@@ -3,7 +3,7 @@ import { Link } from "react-router-dom"
 export function Navbar(){
     return(
         <div className="bg-highlight h-10 flex justify-end
-             items-center font-mono fixed top-0 left-0 w-full  z-50">
+             items-center fixed top-0 left-0 w-full  z-50">
             <Link to="/">
                 <button className="text-xs hover:cursor-pointer hover:bg-emerald-600
                     h-10 px-3">

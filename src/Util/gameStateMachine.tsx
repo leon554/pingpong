@@ -37,6 +37,7 @@ export const defaultGameScore = {
 export type gameState =
   | { state: "idle";    context: gameContext }
   | { state: "chooseServe", context: gameContext}
+  | { state: "gameEnd", context: gameContext}
   | { state: "normalPlay"; context: gameContext }
   | { state: "duecePlay"; context: gameContext }
   | { state: "deucePlayP1Advantage"; context: gameContext }
@@ -71,6 +72,12 @@ export function send(event: gameEvent,currentState: gameState): gameState{
         case "chooseServe": {
             if(event.name == "setStartingServe"){
                 return CHOOSESERVE_SetStartingServe(event, currentState, setCtx)
+            }
+            return currentState
+        }
+        case "gameEnd" : {
+            if(event.name == "finish"){
+                return GAMEEND_Finishevent(event, currentState, setCtx)
             }
             return currentState
         }
@@ -168,7 +175,7 @@ function PLAYING_P1GamePoint(_: EventByName<"p1GamePoint">, currentState: gameSt
     }else if(ctx.p1GameScore == 10 && ctx.p1MatchScore + 1 < ctx.bestOf/2){
         //p1 wins game but not match
         return {
-            state: "normalPlay",
+            state: "gameEnd",
             context: setCtx({
                 ...updateServeTurn(ctx, "p1"),
                 p1GameScore: 0,
@@ -210,7 +217,7 @@ function PLAYING_P2GamePoint(_: EventByName<"p2GamePoint">, currentState: gameSt
     }else if(ctx.p2GameScore == 10 && ctx.p2MatchScore + 1 < ctx.bestOf/2){
         //p2 wins game but not match
         return {
-            state: "normalPlay",
+            state: "gameEnd",
             context: setCtx({
                 ...updateServeTurn(ctx, "p2"),
                 p2GameScore: 0,
@@ -265,7 +272,7 @@ function DEUCE_P1_ADVANTAGE_P1GamePoint(_: EventByName<"p1GamePoint">, currentSt
     if(ctx.p1MatchScore + 1 < ctx.bestOf/2){
         //p1 wins match
         return {
-            state: "normalPlay",
+            state: "gameEnd",
             context: setCtx({
                 ...updateServeTurn(ctx, "p1"),
                 p1GameScore: 0,
@@ -311,7 +318,7 @@ function DEUCE_P2_ADVANTAGE_P2GamePoint(_: EventByName<"p2GamePoint">, currentSt
     if(ctx.p1MatchScore+ 1 < ctx.bestOf/2){
         //p2 wins  match
         return {
-            state: "normalPlay",
+            state: "gameEnd",
             context: setCtx({
                 ...updateServeTurn(ctx, "p2"),
                 p1GameScore: 0,
@@ -340,5 +347,13 @@ function COMPLETED_Finishevent(_: EventByName<"finish">, __: gameState, setCtx: 
         context: setCtx({
             ...defaultGameScore
         })
+    }
+}
+
+function GAMEEND_Finishevent(_: EventByName<"finish">,  currentState: gameState, __: SetCTX): gameState{
+
+    return {
+        state: "normalPlay",
+        context: currentState.context
     }
 }
